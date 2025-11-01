@@ -1,15 +1,30 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { useUI } from './contexts/UIContext'
 import { ContactForm } from './components/ContactForm'
+import { Auth } from './components/Auth'
 import { fetchPortfolio } from './store/slices/portfolioSlice'
+import { initializeAuth, getCurrentUser, logout } from './store/slices/authSlice'
 
 function App() {
   const dispatch = useDispatch()
   const { activeSection, showContactForm, scrollToSection, toggleContactForm } = useUI()
   const { profile, skills, projects, socialLinks, loading, error } = useSelector(state => state.portfolio)
+  const { isAuthenticated, user } = useSelector(state => state.auth)
 
   useEffect(() => {
+    // Initialize auth from localStorage
+    dispatch(initializeAuth())
+    
+    // Try to get current user if token exists
+    const token = localStorage.getItem('token')
+    if (token) {
+      dispatch(getCurrentUser()).catch(() => {
+        // Token is invalid, clear auth
+        dispatch(logout())
+      })
+    }
+    
     dispatch(fetchPortfolio())
   }, [dispatch])
 
@@ -35,18 +50,39 @@ function App() {
     )
   }
 
+  // Show auth component if user is not authenticated
+  // Wait for auth initialization to complete
+  if (!isAuthenticated) {
+    return <Auth />
+  }
+
+  const handleLogout = () => {
+    dispatch(logout())
+  }
+
   return (
     <div className="min-h-screen bg-white">
       {/* Navigation */}
       <nav className="fixed top-0 w-full bg-white/90 backdrop-blur-sm z-50 shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-gray-900">{profile.name}</h1>
-          <div className="hidden md:flex space-x-8">
+          <div className="hidden md:flex items-center space-x-8">
             <button onClick={() => scrollToSection('home')} className={`hover:text-blue-600 transition ${activeSection === 'home' ? 'text-blue-600' : 'text-gray-700'}`}>Home</button>
             <button onClick={() => scrollToSection('about')} className={`hover:text-blue-600 transition ${activeSection === 'about' ? 'text-blue-600' : 'text-gray-700'}`}>About</button>
             <button onClick={() => scrollToSection('skills')} className={`hover:text-blue-600 transition ${activeSection === 'skills' ? 'text-blue-600' : 'text-gray-700'}`}>Skills</button>
             <button onClick={() => scrollToSection('projects')} className={`hover:text-blue-600 transition ${activeSection === 'projects' ? 'text-blue-600' : 'text-gray-700'}`}>Projects</button>
             <button onClick={() => scrollToSection('contact')} className={`hover:text-blue-600 transition ${activeSection === 'contact' ? 'text-blue-600' : 'text-gray-700'}`}>Contact</button>
+            {isAuthenticated && user && (
+              <div className="flex items-center space-x-4">
+                <span className="text-sm text-gray-600">Welcome, {user.name}</span>
+                <button
+                  onClick={handleLogout}
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition"
+                >
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </nav>

@@ -4,7 +4,7 @@ import { Provider } from 'react-redux'
 import { store } from './store/store'
 import { UIProvider } from './contexts/UIContext'
 import './index.css'
-import App from './App.js'
+import App from './App'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
